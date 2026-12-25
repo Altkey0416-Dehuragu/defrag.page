@@ -1,0 +1,348 @@
+:root {
+  --bg: #dfe2e7;
+  --card: #ffffff;
+  --text: #17181a;
+  --line: #e6e7ea;
+}
+
+:root[data-theme="dark"] {
+  --bg: #000000;
+  --card: #2a2c31;
+  --text: #f0f1f3;
+  --line: #3b3e44;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+body {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Noto Sans JP", sans-serif;
+}
+
+.apps {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: start;
+  gap: 8px;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 48px 16px;
+}
+
+.start {
+  grid-column: 1 / -1;
+  margin-bottom: 16px;
+  font-size: 40px;
+  font-weight: 400;
+}
+
+/* Windows 8風のタイル */
+.app,
+.glyph {
+  color: #fff;
+  font: 700 15px/1.4 "Noto Sans JP", sans-serif;
+}
+
+.app {
+  position: relative;
+  aspect-ratio: 1;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* 見た目はこちら。傾いても当たり判定は動かない */
+.face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--color);
+  pointer-events: none;
+}
+
+.app.wide {
+  grid-column: span 2;
+  aspect-ratio: 2.05;
+}
+
+.app:active .face {
+  scale: 0.96;
+}
+
+.icon,
+.glyph i {
+  font-size: 44px;
+}
+
+.name {
+  position: absolute;
+  left: 12px;
+  bottom: 8px;
+}
+
+/* 広がっている間は、元のタイルを隠す(押せる状態は残す) */
+.app.moving {
+  opacity: 0;
+}
+
+body.opened {
+  overflow: hidden;
+}
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* アイコンがそのまま大きくなるパネル(動きはscript.jsで制御) */
+.detail {
+  position: fixed;
+  overflow: hidden;
+  background: var(--color);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+
+.detail.open {
+  pointer-events: auto;
+}
+
+.glyph {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.content {
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
+  transform-origin: top center;
+  touch-action: pan-y pinch-zoom; /* 横スワイプはJSで処理 */
+  padding: 80px max(24px, calc(50vw - 276px));
+  line-height: 1.8;
+  opacity: 0;
+}
+
+.close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--line);
+  color: inherit;
+  font-size: 20px;
+  cursor: pointer;
+  opacity: 0;
+}
+
+/* 開いた中身 */
+.badge {
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 12px;
+  background: var(--color);
+  color: #fff;
+  font-size: 34px;
+}
+
+.title { font-size: 30px; }
+.lead { margin-bottom: 20px; opacity: 0.7; }
+.body small { display: block; font-size: 12px; opacity: 0.65; }
+.body b { display: block; }
+.body ul, .body ol { list-style: none; }
+
+.card {
+  margin-bottom: 8px;
+  background: color-mix(in srgb, var(--line) 55%, transparent);
+  border-left: 4px solid var(--color);
+}
+
+.detail .card {
+  animation: rise 0.6s cubic-bezier(0.2, 0.85, 0.15, 1) calc(var(--i) * 80ms + 150ms) both;
+}
+
+@keyframes rise {
+  from { opacity: 0; translate: 0 32px; }
+}
+
+section.card, .timeline .card { padding: 16px; }
+.row { display: flex; align-items: center; gap: 16px; }
+.row > i { width: 36px; font-size: 26px; text-align: center; color: var(--color); }
+
+.links a {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.links i { width: 32px; font-size: 26px; text-align: center; }
+
+.chips { display: flex; gap: 6px; }
+.chips em { padding: 0 8px; background: var(--line); font-size: 12px; font-style: normal; }
+
+.avatar {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  background: var(--color);
+  color: #fff;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stats b { font-size: 24px; }
+
+/* 背景:描くのはscript.js */
+.wallpaper {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+/* カーソルに合わせた傾きと光沢(傾きはscript.jsの TILT で調整) */
+.face {
+  transform: perspective(600px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.25s ease-out, scale 0.2s;
+}
+
+.face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.35), transparent 65%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.app:hover .face::after,
+.app:active .face::after {
+  opacity: 1;
+}
+
+/* 中央のタイトル */
+.start {
+  text-align: center;
+  font-size: clamp(22px, 6.5vw, 32px);
+  font-weight: 700;
+}
+
+/* 半透明のタイル(ぼかしは重いので使わない) */
+.face {
+  background: color-mix(in srgb, var(--color) 88%, transparent);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detail .card { animation: none; }
+}
+
+/* スマホ・タブレットは重いエフェクトを切って軽くする */
+@media (pointer: coarse) {
+  .face {
+    background: var(--color);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+  .detail { box-shadow: none; will-change: transform; }
+  .apps, .scrim, .content, .glyph { will-change: transform, opacity; }
+  .glyph::before { content: ""; position: absolute; inset: -50vmax; z-index: -1; background: var(--color); }
+}
+
+
+/* 外の文字はテーマに合わせる */
+body { background: #e6ecff; }
+.start { color: var(--text); }
+:root[data-theme="dark"] body { background: #070b1f; }
+:root[data-theme="dark"] .start { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
+
+/* PCだけ:磨りガラス+斜めの光沢 */
+@media not all and (pointer: coarse) {
+  .face {
+    background: color-mix(in srgb, var(--color) 60%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    backdrop-filter: blur(20px) saturate(140%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.25), 0 12px 28px rgba(0, 0, 0, 0.35);
+  }
+  .face::before,
+  .glyph::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.16), transparent 45%);
+  }
+}
+
+/* ===== 設定(左上) ===== */
+.apps { padding-top: 76px; }
+.app.gear {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: 12px;
+  width: 52px;
+  height: 52px;
+}
+/* 外側の span も小さくしないと、歯車が下にずれる */
+.gear .icon, .detail[data-id="settings"] .glyph .icon { display: grid; place-items: center; font-size: 24px; line-height: 1; }
+.gear .icon i, .detail[data-id="settings"] .glyph i { font-size: inherit; }
+.gear .name, .detail[data-id="settings"] .glyph .name { opacity: 0; }
+
+label.item { display: flex; align-items: center; justify-content: space-between; padding: 16px; cursor: pointer; }
+.segment { display: flex; gap: 4px; margin-top: 8px; padding: 4px; background: var(--line); }
+.segment button { flex: 1; padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; transition: background 0.25s; }
+.segment button[aria-pressed="true"] { background: var(--card); font-weight: 700; }
+.item input { appearance: none; width: 44px; height: 26px; border-radius: 13px; background: var(--line); cursor: pointer; transition: background 0.25s; }
+.item input::before { content: ""; display: block; width: 20px; height: 20px; margin: 3px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4); transition: translate 0.3s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.item input:checked { background: #2f6fed; }
+.item input:checked::before { translate: 18px 0; }
+@media (pointer: coarse) { label.motion { display: none; } }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+.chips.wrap { flex-wrap: wrap; margin-top: 6px; }
+.chips.wrap em { padding: 4px 10px; font-size: 14px; }
+
+/* 開閉中のぼかし(濃さは script.js が変える) */
+.scrim { opacity: 1; background: transparent; }
+
+/* アニメーション体験 */
+.demo { display: block; width: 100%; height: 88px; margin-top: 10px; padding: 0 12px; border: 0; background: var(--line); cursor: pointer; }
+.demo span { display: block; width: 56px; height: 56px; background: var(--color); }
+.slider { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 16px; }
+.slider input { grid-column: 1 / -1; width: 100%; accent-color: #2f6fed; }
+.reset { display: block; width: 100%; padding: 14px; border-top: 0; border-right: 0; border-bottom: 0; color: inherit; font: inherit; cursor: pointer; }

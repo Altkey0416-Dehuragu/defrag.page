@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>デフラグのホームページ</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas class="wallpaper" aria-hidden="true"></canvas>
+ 
+  <main class="apps">
+    <h1 class="start">デフラグのホームページ</h1>
+    <button class="app wide" data-id="sns" style="--color: #2f6fed"><span class="face">
+      <span class="icon"><i class="fa-solid fa-link"></i></span>
+      <span class="name">SNSリンク集</span></span>
+    </button>
+    <button class="app" data-id="team" style="--color: #12926f"><span class="face">
+      <span class="icon"><i class="fa-solid fa-chess-board"></i></span>
+      <span class="name">布陣</span></span>
+    </button>
+    <button class="app" data-id="history" style="--color: #e0661f"><span class="face">
+      <span class="icon"><i class="fa-solid fa-clock-rotate-left"></i></span>
+      <span class="name">経歴</span></span>
+    </button>
+    <button class="app wide" data-id="info" style="--color: #6b5bd2"><span class="face">
+      <span class="icon"><i class="fa-solid fa-circle-info"></i></span>
+      <span class="name">情報</span></span>
+    </button>
+  </main>
+ 
+  <!-- 左上の設定(タイルと同じ仕組みで開く) -->
+  <button class="app gear" data-id="settings" style="--color: #566072"><span class="face">
+    <span class="icon"><i class="fa-solid fa-gear"></i></span>
+    <span class="name">設定</span></span>
+  </button>
+
+  <div class="scrim"></div>
+ 
+  <!-- 開くたびにこのパネルを複製する(並列アニメーション用) -->
+  <template id="panel">
+    <section class="detail">
+      <div class="glyph"></div>
+      <div class="content">
+        <h1 class="title"></h1>
+        <div class="body"></div>
+      </div>
+      <button class="close" aria-label="閉じる"><i class="fa-solid fa-xmark"></i></button>
+    </section>
+  </template>
+ 
+  <!-- 中身はここを書き換える -->
+  <template id="sns">
+    <p class="lead">活動しているサービスはこちら。</p>
+    <ul class="links">
+      <li class="card" style="--i:1"><a href="https://www.youtube.com/@Defrag_User" target="_blank" rel="noopener"><i class="fa-brands fa-youtube"></i><span><b>YouTube</b><small>@Defrag_User</small></span></a></li>
+      <li class="card" style="--i:2"><a href="https://www.tiktok.com/@defrag_user" target="_blank" rel="noopener"><i class="fa-brands fa-tiktok"></i><span><b>TikTok</b><small>@defrag_user</small></span></a></li>
+      <li class="card" style="--i:3"><a href="https://x.com/defrag_user" target="_blank" rel="noopener"><i class="fa-brands fa-x-twitter"></i><span><b>X</b><small>@defrag_user</small></span></a></li>
+      <li class="card" style="--i:4"><a href="https://jp.mercari.com/user/profile/248994792" target="_blank" rel="noopener"><i class="fa-solid fa-bag-shopping"></i><span><b>メルカリ</b><small>出品ページ</small></span></a></li>
+    </ul>
+  </template>
+
+  <template id="team">
+    <p class="lead">いま使っているスマホたち。</p>
+    <section class="card row" style="--i:1"><i class="fa-solid fa-star"></i><div><small>メイン</small><b>OPPO Find N3</b><span class="chips"><em>ブラック</em><em>16GB</em><em>512GB</em></span></div></section>
+    <section class="card row" style="--i:2"><i class="fa-solid fa-mobile-screen"></i><div><small>サブ</small><b>Huawei Mate 30 Pro</b><b>Huawei Mate 40 Pro</b></div></section>
+    <section class="card row" style="--i:3"><i class="fa-solid fa-gamepad"></i><div><small>おもちゃ</small><b>Pixel 7</b></div></section>
+    <section class="card row" style="--i:4"><i class="fa-solid fa-clock"></i><div><small>ウェアラブル</small><b>OnePlus Watch 2</b></div></section>
+    <section class="card row" style="--i:5"><i class="fa-solid fa-music"></i><div><small>ピアノ</small><b>CLP-735<br>PSR-E363<br>KEYSTATION49 MK3</b></div></section>
+    <section class="card row" style="--i:6"><i class="fa-solid fa-laptop"></i><div><small>パソコン（メイン）</small><b>CPU:intel core i5 14500<br>GPU:RTX 4060<br>RAM:32GB<br>SSD:1TB+512GB<br>OS:Windows 11</b></div></section>
+  </template>
+
+  <template id="history">
+    <p class="lead">これまでの歩み。</p>
+    <ol class="timeline">
+      <li class="card" style="--i:1"><small>2023年11月</small><b>とあるYouTuberの影響でMacintoshが欲しくなる。（ここからパソコンに興味が湧き始める）</b></li>
+      <li class="card" style="--i:2"><small>2024年1月</small><b>YouTubeで「Progressbar95」の動画を投稿。</b></li>
+      <li class="card" style="--i:3"><small>2024年9月</small><b>初めてiPhoneを買う。（機種はiPhone XR）</b></li>
+      <li class="card" style="--i:4"><small>2025年2月</small><b>この頃からハイエンドのスマホが欲しくなる。</b></li>
+      <li class="card" style="--i:5"><small>2025年9月</small><b>Galaxy A25 5Gを購入、ここから一気にハイエンド欲が高くなる。</b></li>
+      <li class="card" style="--i:6"><small>2025年12月</small><b>初のハイエンドスマホ、Galaxy S24 Ultraを買ってもらう。</b></li>
+      <li class="card" style="--i:7"><small>2026年2月</small><b>本格的にツイッターで活動しだす。</b></li>
+      <li class="card" style="--i:8"><small>2026年8月</small><b>Galaxy S24 Ultraを売り、OPPO Find X7 Ultraを購入。</b></li>
+      <li class="card" style="--i:9"><small>2026年11月</small><b>OPPO Find N3を購入。</b></li>
+      <li class="card" style="--i:10"><small>2026年11月</small><b>OPPO Find X7 Ultraを売り、Huaweiを二台購入。</b></li>
+    </ol>
+  </template>
+
+  <template id="info">
+    <section class="card row" style="--i:1"><span class="avatar">デ</span><div><b>デフラグ</b><small>@defrag_user</small></div></section>
+    <div class="stats">
+      <section class="card" style="--i:2"><small>場所</small><b>広島県</b></section>
+      <section class="card" style="--i:3"><small>誕生日</small><b>2012年4月16日</b></section>
+    </div>
+    <section class="card" style="--i:4"><small>好きなもの</small>
+      <div class="chips wrap"><em>音楽（ピアノ）</em><em>編集</em><em>UIデザイン</em><em>スマホ集め</em><em>Huawei</em><em>広島</em></div>
+    </section>
+    <section class="card" style="--i:5"><small>嫌いなもの</small>
+      <div class="chips wrap"><em>換気扇</em></div>
+    </section>
+  </template>
+
+  <template id="settings">
+    <p class="lead">見た目と動きを変えられます。</p>
+    <section class="card" style="--i:1"><b>テーマ</b>
+      <div class="segment">
+        <button data-theme-choice="auto">自動</button>
+        <button data-theme-choice="light">ライト</button>
+        <button data-theme-choice="dark">ダーク</button>
+      </div>
+    </section>
+    <label class="card item motion" style="--i:2">背景を動かす<input type="checkbox" role="switch" data-pref="motion"></label>
+    <label class="card item" style="--i:3">タイルの傾き<input type="checkbox" role="switch" data-pref="tilt"></label>
+    <label class="card item" style="--i:4">並列アニメーション<input type="checkbox" role="switch" data-pref="parallel"></label>
+    <section class="card" style="--i:5"><b>アニメーション体験</b><small>下を変えて、枠を押すと試せます。</small>
+      <button class="demo" aria-label="アニメーションを試す"><span></span></button>
+    </section>
+    <label class="card slider" style="--i:6"><span>速さ</span><output data-out="speed"></output>
+      <input type="range" data-pref="speed" min="0.5" max="2" step="0.1"></label>
+    <label class="card slider" style="--i:7"><span>傾きの角度</span><output data-out="angle"></output>
+      <input type="range" data-pref="angle" min="0" max="30" step="1"></label>
+    <label class="card slider" style="--i:8"><span>バウンス</span><output data-out="bounce"></output>
+      <input type="range" data-pref="bounce" min="0" max="10" step="1"></label>
+    <button class="card reset" style="--i:9">初期値に戻す</button>
+  </template>
+
+  <script src="script.js"></script>
+</body>
+</html>
