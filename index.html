@@ -114,19 +114,32 @@
         <button data-theme-choice="dark">ダーク</button>
       </div>
     </section>
-    <label class="card item motion" style="--i:2">背景を動かす<input type="checkbox" role="switch" data-pref="motion"></label>
-    <label class="card item" style="--i:3">タイルの傾き<input type="checkbox" role="switch" data-pref="tilt"></label>
-    <label class="card item" style="--i:4">並列アニメーション<input type="checkbox" role="switch" data-pref="parallel"></label>
-    <section class="card" style="--i:5"><b>アニメーション体験</b><small>下を変えて、枠を押すと試せます。</small>
+    <section class="card" style="--i:2"><b>レイアウト</b>
+      <div class="segment">
+        <button data-set="layout" data-value="tile">タイル</button>
+        <button data-set="layout" data-value="list">リスト</button>
+        <button data-set="layout" data-value="icon">アイコン</button>
+      </div>
+    </section>
+    <section class="card material" style="--i:3"><b>マテリアル</b>
+      <div class="segment">
+        <button data-set="material" data-value="full">PC版</button>
+        <button data-set="material" data-value="lite">ライト版</button>
+      </div>
+    </section>
+    <label class="card item motion" style="--i:4">背景を動かす<input type="checkbox" role="switch" data-pref="motion"></label>
+    <label class="card item" style="--i:5">タイルの傾き<input type="checkbox" role="switch" data-pref="tilt"></label>
+    <label class="card item" style="--i:6">並列アニメーション<input type="checkbox" role="switch" data-pref="parallel"></label>
+    <section class="card" style="--i:7"><b>アニメーション体験</b><small>下を変えて、枠を押すと試せます。</small>
       <button class="demo" aria-label="アニメーションを試す"><span></span></button>
     </section>
-    <label class="card slider" style="--i:6"><span>速さ</span><output data-out="speed"></output>
+    <label class="card slider" style="--i:8"><span>速さ</span><output data-out="speed"></output>
       <input type="range" data-pref="speed" min="0.5" max="2" step="0.1"></label>
-    <label class="card slider" style="--i:7"><span>傾きの角度</span><output data-out="angle"></output>
+    <label class="card slider" style="--i:9"><span>傾きの角度</span><output data-out="angle"></output>
       <input type="range" data-pref="angle" min="0" max="30" step="1"></label>
-    <label class="card slider" style="--i:8"><span>バウンス</span><output data-out="bounce"></output>
+    <label class="card slider" style="--i:10"><span>バウンス</span><output data-out="bounce"></output>
       <input type="range" data-pref="bounce" min="0" max="10" step="1"></label>
-    <button class="card reset" style="--i:9">初期値に戻す</button>
+    <button class="card reset" style="--i:11">初期値に戻す</button>
   </template>
 
   <script src="script.js"></script>

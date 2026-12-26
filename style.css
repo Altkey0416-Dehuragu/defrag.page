@@ -270,18 +270,16 @@ section.card, .timeline .card { padding: 16px; }
   .detail .card { animation: none; }
 }
 
-/* スマホ・タブレットは重いエフェクトを切って軽くする */
-@media (pointer: coarse) {
-  .face {
-    background: var(--color);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    box-shadow: none;
-  }
-  .detail { box-shadow: none; will-change: transform; }
-  .apps, .scrim, .content, .glyph { will-change: transform, opacity; }
-  .glyph::before { content: ""; position: absolute; inset: -50vmax; z-index: -1; background: var(--color); }
+/* 軽い版:重いエフェクトを切る(クラスは script.js が付ける) */
+:root.lite .face {
+  background: var(--color);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
 }
+:root.lite .detail { box-shadow: none; will-change: transform; }
+:root.lite :is(.apps, .scrim, .content, .glyph) { will-change: transform, opacity; }
+:root.lite .glyph::before { content: ""; position: absolute; inset: -50vmax; z-index: -1; background: var(--color); }
 
 
 /* 外の文字はテーマに合わせる */
@@ -290,23 +288,21 @@ body { background: #e6ecff; }
 :root[data-theme="dark"] body { background: #070b1f; }
 :root[data-theme="dark"] .start { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
 
-/* PCだけ:磨りガラス+斜めの光沢 */
-@media not all and (pointer: coarse) {
-  .face {
-    background: color-mix(in srgb, var(--color) 60%, transparent);
-    -webkit-backdrop-filter: blur(20px) saturate(140%);
-    backdrop-filter: blur(20px) saturate(140%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.25), 0 12px 28px rgba(0, 0, 0, 0.35);
-  }
-  .face::before,
-  .glyph::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    background: linear-gradient(145deg, rgba(255, 255, 255, 0.16), transparent 45%);
-  }
+/* そのまんま版:磨りガラス+斜めの光沢 */
+:root:not(.lite) .face {
+  background: color-mix(in srgb, var(--color) 60%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.25), 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+:root:not(.lite) .face::before,
+:root:not(.lite) .glyph::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.16), transparent 45%);
 }
 
 /* ===== 設定(左上) ===== */
@@ -331,7 +327,8 @@ label.item { display: flex; align-items: center; justify-content: space-between;
 .item input::before { content: ""; display: block; width: 20px; height: 20px; margin: 3px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4); transition: translate 0.3s cubic-bezier(0.3, 1.5, 0.5, 1); }
 .item input:checked { background: #2f6fed; }
 .item input:checked::before { translate: 18px 0; }
-@media (pointer: coarse) { label.motion { display: none; } }
+:root.lite label.motion { display: none; }
+:root.firefox .material { display: none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 .chips.wrap { flex-wrap: wrap; margin-top: 6px; }
@@ -371,7 +368,7 @@ label.item { display: flex; align-items: center; justify-content: space-between;
   }
 }
 
-.avatar { object-fit: cover; }
+.avatar { object-fit: cover; background: none; }
 
 /* ホームは自作のスクロールバー(標準のものは隠す) */
 html { scrollbar-gutter: auto; scrollbar-width: none; }
@@ -408,3 +405,52 @@ body.opened .homebar, .homebar[hidden] { display: none; }
 }
 :root.firefox .detail { box-shadow: none; will-change: transform; }
 :root.firefox .glyph::before { content: ""; position: absolute; inset: -50vmax; z-index: -1; background: var(--color); }
+/* ===== レイアウト:リスト ===== */
+.face::after { border-radius: inherit; }
+:root[data-layout="list"] .apps { grid-template-columns: 1fr; }
+:root[data-layout="list"] .apps .app { grid-column: 1 / -1; width: 100%; height: 72px; aspect-ratio: auto; }
+:root[data-layout="list"] .apps .face,
+.detail[data-layout="list"] .glyph { display: flex; align-items: center; justify-content: flex-start; gap: 16px; padding: 0 20px; }
+:root[data-layout="list"] .apps .name,
+.detail[data-layout="list"] .glyph .name { position: static; }
+.detail[data-layout="list"] .glyph { transform-origin: left center; }
+
+/* ===== レイアウト:アイコン ===== */
+:root[data-layout="icon"] .apps { grid-template-columns: repeat(4, 1fr); gap: 20px 16px; }
+:root[data-layout="icon"] .apps .app { grid-column: auto; justify-self: center; width: 100%; max-width: 72px; aspect-ratio: 1; }
+:root[data-layout="icon"] .apps .face { border-radius: 18px; }
+/* 名前は見えなくするだけ(読み上げには残す) */
+:root[data-layout="icon"] .apps .name,
+.detail[data-layout="icon"] .glyph .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* リストとアイコンは、絵を小さめにする */
+:root:is([data-layout="list"], [data-layout="icon"]) .apps .icon,
+.detail:is([data-layout="list"], [data-layout="icon"]) .glyph .icon { display: grid; place-items: center; width: 36px; font-size: 30px; line-height: 1; }
+:root:is([data-layout="list"], [data-layout="icon"]) .apps .icon i,
+.detail:is([data-layout="list"], [data-layout="icon"]) .glyph .icon i { font-size: inherit; }
+
+/* ===== アイコン連打とトースト ===== */
+img.avatar { cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  z-index: 2147483647;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100vw - 48px);
+  padding: 10px 20px 10px 12px;
+  border-radius: 999px;
+  background: rgba(50, 51, 56, 0.96);
+  color: #fff;
+  font-size: 14px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+  opacity: 0;
+  translate: -50% 12px;
+  transition: opacity 0.25s, translate 0.25s;
+}
+.toast.show { opacity: 1; translate: -50% 0; }
+.toast img { width: 24px; height: 24px; border-radius: 50%; }

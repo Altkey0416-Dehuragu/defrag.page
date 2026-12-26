@@ -11,7 +11,7 @@ let backPending = false; // history.back() の反映待ち
 const Y_LEAD = 0.70; // 開くときの縦移動の速さ。小さいほど早い(1で横と同じ)
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
-const lite = matchMedia("(pointer: coarse)"); // スマホなどは軽量化
+const coarse = matchMedia("(pointer: coarse)"); // スマホ・タブレット
 
 // Firefoxはぼかしと大きさのアニメーションが重いので軽量化
 const firefox = navigator.userAgent.includes("Firefox");
@@ -19,8 +19,10 @@ document.documentElement.classList.toggle("firefox", firefox);
 
 // 設定(ブラウザに保存)
 const DEFAULTS = { speed: 1, angle: 18, bounce: 4, parallel: true };
-const prefs = { theme: "auto", motion: true, tilt: true, ...DEFAULTS };
+const prefs = { theme: "auto", layout: "tile", material: "full", motion: true, tilt: true, ...DEFAULTS };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem("prefs"))); } catch {}
+// 軽い版かどうか。Firefoxは切り替えを出さず、これまで通り(スマホだけ軽い版)
+const isLite = () => firefox ? coarse.matches : prefs.material === "lite";
 const noTilt = () => reduceMotion.matches || !prefs.tilt;
 const response = () => 0.8 / prefs.speed; // 大きいほどゆっくり(秒)
 const damping = () => 1 - prefs.bounce * 0.055; // 小さいほど弾む
@@ -96,15 +98,15 @@ function renderBackground() {
   apps.style.transform = p ? `scale(${1 - p * 0.08})` : "";
   // .apps に filter をかけるとタイルのぼかしが消えるので、幕の側でぼかす
   scrim.style.background = `rgba(0, 0, 0, ${p * 0.3})`;
-  const haze = p && !lite.matches && !firefox ? `blur(${p * 14}px) saturate(${1 + p * 0.3})` : "";
+  const haze = p && !isLite() && !firefox ? `blur(${p * 14}px) saturate(${1 + p * 0.3})` : "";
   scrim.style.backdropFilter = scrim.style.webkitBackdropFilter = haze;
 }
 
 const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (n) => { const t = clamp(n); return t * t * (3 - 2 * t); }; // なめらかな切り替え
 
-// スマホ用:大きさは変えず、transform と opacity だけで動かす(再レイアウトなし)
-function renderLite({ el, s, w0, h0 }, resting) {
+// 軽い版:大きさは変えず、transform と opacity だけで動かす(再レイアウトなし)
+function renderLite({ el, s, w0, h0, radius }, resting) {
   const vw = document.documentElement.clientWidth;
   const vh = innerHeight;
   const sx = Math.max(s.w.value, 1) / vw;
@@ -118,6 +120,8 @@ function renderLite({ el, s, w0, h0 }, resting) {
     width: "100%",
     height: "100%",
     background: "var(--card)",
+    // 拡大縮小でゆがまないように、角丸は倍率で割る
+    borderRadius: full || !radius ? "0px" : `${radius * (1 - p) / sx}px / ${radius * (1 - p) / sy}px`,
     transform: full ? "none" : `translate(${s.cx.value - vw / 2}px, ${s.cy.value - vh / 2}px) perspective(1200px) rotateX(${s.rx.value}deg) rotateY(${s.ry.value}deg) scale(${sx}, ${sy})`,
   });
 
@@ -139,7 +143,7 @@ function renderLite({ el, s, w0, h0 }, resting) {
 }
 
 function render(panel, resting) {
-  if (lite.matches || firefox) return renderLite(panel, resting);
+  if (isLite() || firefox) return renderLite(panel, resting);
   const { el, s, tile } = panel;
   const vw = document.documentElement.clientWidth;
   const w = Math.max(s.w.value, 1);
@@ -150,7 +154,7 @@ function render(panel, resting) {
   const solid = smooth(p / 0.12); // すぐ不透明にする
   // タイルも全画面も四角。動いている途中だけ角を丸める
   const t = clamp((h - tile) / (innerHeight - tile));
-  const radius = Math.sin(Math.PI * t) * 40;
+  const radius = Math.sin(Math.PI * t) * 40 + panel.radius * (1 - p); // アイコンの角丸も引き継ぐ
 
   Object.assign(el.style, {
     top: full ? "0px" : `${s.cy.value - h / 2}px`,
@@ -257,6 +261,29 @@ function aim(panel, rect) {
   wake();
 }
 
+// 元のタイルの大きさと角丸
+function tileSize(app) {
+  const radius = parseFloat(getComputedStyle(app.querySelector(".face")).borderTopLeftRadius) || 0;
+  return { tile: app.offsetHeight, w0: app.offsetWidth, h0: app.offsetHeight, radius };
+}
+
+// レイアウトやマテリアルを変えたら、出ているパネルを描き直す
+function refreshPanels() {
+  panels.forEach((panel, app) => {
+    Object.assign(panel, tileSize(app));
+    if (app !== gear) panel.el.dataset.layout = prefs.layout;
+    // 前の描き方で付けたスタイルを消す
+    const { el } = panel;
+    const zIndex = el.style.zIndex;
+    el.removeAttribute("style");
+    el.style.setProperty("--color", app.style.getPropertyValue("--color"));
+    el.style.zIndex = zIndex;
+    for (const part of el.querySelectorAll(".glyph, .content, .close")) part.removeAttribute("style");
+    render(panel, false);
+  });
+  wake();
+}
+
 function createPanel(app) {
   const el = template.content.firstElementChild.cloneNode(true);
   el.style.setProperty("--color", app.style.getPropertyValue("--color"));
@@ -269,6 +296,7 @@ function createPanel(app) {
   el.querySelector(".title").before(badge);
   el.querySelector(".close").addEventListener("click", goBack);
   el.dataset.id = app.dataset.id;
+  if (app !== gear) el.dataset.layout = prefs.layout;
   syncControls(el);
 
   const s = {};
@@ -278,7 +306,7 @@ function createPanel(app) {
   for (const key of ["rx", "ry"]) {
     s[key] = spring(0, { response: response() * 1.5, damping: 0.85, eps: 0.05 });
   }
-  const panel = { el, s, tile: app.offsetHeight, w0: app.offsetWidth, h0: app.offsetHeight, dragging: false };
+  const panel = { el, s, ...tileSize(app), dragging: false };
   enableSwipe(panel);
   document.body.append(el);
   render(panel, false);
@@ -485,7 +513,7 @@ function drawWallpaper(time) {
 
 function sizeWallpaper() {
   width = innerWidth;
-  height = Math.max(innerHeight, lite.matches ? screen.height : 0);
+  height = Math.max(innerHeight, coarse.matches ? screen.height : 0);
   const ratio = firefox ? 1 : Math.min(devicePixelRatio, 2);
   canvas.width = width * ratio;
   canvas.height = height * ratio;
@@ -495,10 +523,10 @@ function sizeWallpaper() {
   drawWallpaper(performance.now() / 1000);
 }
 
-// 約30fps。パネルを開いている間とスマホでは止める
+// 約30fps。パネルを開いている間と軽い版では止める
 let drawn = 0;
 function flow(now) {
-  if (prefs.motion && !lite.matches && !reduceMotion.matches && !opened && now - drawn > (firefox ? 64 : 32)) {
+  if (prefs.motion && !isLite() && !reduceMotion.matches && !opened && now - drawn > (firefox ? 64 : 32)) {
     drawn = now;
     drawWallpaper(now / 1000);
   }
@@ -506,7 +534,7 @@ function flow(now) {
 }
 
 addEventListener("resize", () => {
-  if (lite.matches && innerWidth === width) return;
+  if (coarse.matches && innerWidth === width) return;
   sizeWallpaper();
 });
 
@@ -520,6 +548,7 @@ function isDark() {
 // 設定パネル内のボタンを、今の設定に合わせる
 function syncControls(root) {
   root.querySelectorAll("[data-theme-choice]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.themeChoice === prefs.theme));
+  root.querySelectorAll("[data-set]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.value === prefs[b.dataset.set]));
   root.querySelectorAll("[data-pref]").forEach((input) => {
     if (input.type === "range") input.value = prefs[input.dataset.pref];
     else input.checked = prefs[input.dataset.pref];
@@ -532,6 +561,8 @@ function syncControls(root) {
 
 function applyPrefs() {
   document.documentElement.dataset.theme = isDark() ? "dark" : "light";
+  document.documentElement.dataset.layout = prefs.layout;
+  document.documentElement.classList.toggle("lite", isLite());
   syncControls(document);
   if (width) drawWallpaper(performance.now() / 1000);
   try { localStorage.setItem("prefs", JSON.stringify(prefs)); } catch {}
@@ -583,7 +614,7 @@ document.addEventListener("click", (e) => {
   const button = e.target.closest("[data-theme-choice]");
   if (!button) return;
   const change = () => { prefs.theme = button.dataset.themeChoice; applyPrefs(); };
-  if (!document.startViewTransition || reduceMotion.matches || lite.matches) return change();
+  if (!document.startViewTransition || reduceMotion.matches || isLite()) return change();
   const r = button.getBoundingClientRect();
   const x = e.clientX || r.left + r.width / 2;
   const y = e.clientY || r.top + r.height / 2;
@@ -594,6 +625,14 @@ document.addEventListener("click", (e) => {
       { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(150vmax at ${x}px ${y}px)`] },
       { duration: 600, easing: "ease-in-out", pseudoElement: "::view-transition-new(root)" });
   }).catch(() => {});
+});
+// レイアウトとマテリアルの切り替え
+document.addEventListener("click", (e) => {
+  const button = e.target.closest("[data-set]");
+  if (!button) return;
+  prefs[button.dataset.set] = button.dataset.value;
+  applyPrefs();
+  refreshPanels();
 });
 systemDark.addEventListener("change", applyPrefs);
 
@@ -632,3 +671,45 @@ addEventListener("scroll", updateHomebar, { passive: true });
 addEventListener("resize", updateHomebar);
 new ResizeObserver(updateHomebar).observe(document.body);
 updateHomebar();
+/* ===== イースターエッグ:情報のアイコンを連打 ===== */
+const TAPS = 5;        // 何回連打で出すか
+const TAP_GAP = 600;   // この時間(ミリ秒)より空いたら数え直し
+const RANDOM_FROM = 7; // 何回目の表示からランダムにするか
+const ANNOYED = ["しつこいな、いい加減にせえよ。", "何回やるん？", "疲れる", "いい加減にせぇよまじで！"];
+let taps = 0;
+let tappedAt = 0;
+let shown = 0; // ページを読み込み直すと0に戻る
+let lastLine = "";
+let toastTimer = 0;
+const toast = document.createElement("div");
+toast.className = "toast";
+toast.setAttribute("role", "status");
+toast.innerHTML = '<img src="image.png" alt=""><span></span>';
+document.body.append(toast);
+
+function showToast(text) {
+  toast.lastElementChild.textContent = text;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 2500);
+}
+
+document.addEventListener("click", (e) => {
+  const avatar = e.target.closest("img.avatar");
+  if (!avatar) return;
+  taps = e.timeStamp - tappedAt > TAP_GAP ? 1 : taps + 1;
+  tappedAt = e.timeStamp;
+  if (!reduceMotion.matches) avatar.animate({ scale: [0.85, 1] }, { duration: 150 });
+  if (taps < TAPS) return;
+  taps = 0;
+  shown++;
+  let text = "ビルド番号感覚で連打すな笑";
+  if (shown >= RANDOM_FROM) {
+    const choices = ANNOYED.filter((line) => line !== lastLine); // 同じのは続けて出さない
+    text = lastLine = choices[Math.floor(Math.random() * choices.length)];
+  }
+  if (!reduceMotion.matches) avatar.animate(
+    { rotate: ["0deg", "-20deg", "380deg", "360deg"], scale: [1, 1.3, 1.15, 1] },
+    { duration: 700, easing: "ease-in-out" });
+  showToast(text);
+});
