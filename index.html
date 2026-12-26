@@ -7,6 +7,8 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <link rel="stylesheet" href="style.css">
+  <link rel="icon" type="image/png" href="image.png">
+  <link rel="apple-touch-icon" href="image.png">
 </head>
 <body>
   <canvas class="wallpaper" aria-hidden="true"></canvas>
@@ -38,6 +40,7 @@
   </button>
 
   <div class="scrim"></div>
+  <div class="homebar" aria-hidden="true"></div>
  
   <!-- 開くたびにこのパネルを複製する(並列アニメーション用) -->
   <template id="panel">
@@ -89,7 +92,7 @@
   </template>
 
   <template id="info">
-    <section class="card row" style="--i:1"><span class="avatar">デ</span><div><b>デフラグ</b><small>@defrag_user</small></div></section>
+    <section class="card row" style="--i:1"><img class="avatar" src="image.png" alt="デフラグ"><div><b>デフラグ</b><small>@defrag_user</small></div></section>
     <div class="stats">
       <section class="card" style="--i:2"><small>場所</small><b>広島県</b></section>
       <section class="card" style="--i:3"><small>誕生日</small><b>2012年4月16日</b></section>

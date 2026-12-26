@@ -13,12 +13,16 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 const lite = matchMedia("(pointer: coarse)"); // スマホなどは軽量化
 
+// Firefoxはぼかしと大きさのアニメーションが重いので軽量化
+const firefox = navigator.userAgent.includes("Firefox");
+document.documentElement.classList.toggle("firefox", firefox);
+
 // 設定(ブラウザに保存)
 const DEFAULTS = { speed: 1, angle: 18, bounce: 4, parallel: true };
 const prefs = { theme: "auto", motion: true, tilt: true, ...DEFAULTS };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem("prefs"))); } catch {}
 const noTilt = () => reduceMotion.matches || !prefs.tilt;
-const response = () => 0.5 / prefs.speed; // 大きいほどゆっくり(秒)
+const response = () => 0.8 / prefs.speed; // 大きいほどゆっくり(秒)
 const damping = () => 1 - prefs.bounce * 0.055; // 小さいほど弾む
 const hoverTilt = () => prefs.angle * 0.45; // カーソルを乗せたときの傾き(度)
 
@@ -92,7 +96,7 @@ function renderBackground() {
   apps.style.transform = p ? `scale(${1 - p * 0.08})` : "";
   // .apps に filter をかけるとタイルのぼかしが消えるので、幕の側でぼかす
   scrim.style.background = `rgba(0, 0, 0, ${p * 0.3})`;
-  const haze = p && !lite.matches ? `blur(${p * 14}px) saturate(${1 + p * 0.3})` : "";
+  const haze = p && !lite.matches && !firefox ? `blur(${p * 14}px) saturate(${1 + p * 0.3})` : "";
   scrim.style.backdropFilter = scrim.style.webkitBackdropFilter = haze;
 }
 
@@ -135,7 +139,7 @@ function renderLite({ el, s, w0, h0 }, resting) {
 }
 
 function render(panel, resting) {
-  if (lite.matches) return renderLite(panel, resting);
+  if (lite.matches || firefox) return renderLite(panel, resting);
   const { el, s, tile } = panel;
   const vw = document.documentElement.clientWidth;
   const w = Math.max(s.w.value, 1);
@@ -482,7 +486,7 @@ function drawWallpaper(time) {
 function sizeWallpaper() {
   width = innerWidth;
   height = Math.max(innerHeight, lite.matches ? screen.height : 0);
-  const ratio = Math.min(devicePixelRatio, 2);
+  const ratio = firefox ? 1 : Math.min(devicePixelRatio, 2);
   canvas.width = width * ratio;
   canvas.height = height * ratio;
   canvas.style.width = `${width}px`;
@@ -494,7 +498,7 @@ function sizeWallpaper() {
 // 約30fps。パネルを開いている間とスマホでは止める
 let drawn = 0;
 function flow(now) {
-  if (prefs.motion && !lite.matches && !reduceMotion.matches && !opened && now - drawn > 32) {
+  if (prefs.motion && !lite.matches && !reduceMotion.matches && !opened && now - drawn > (firefox ? 64 : 32)) {
     drawn = now;
     drawWallpaper(now / 1000);
   }
@@ -596,3 +600,35 @@ systemDark.addEventListener("change", applyPrefs);
 applyPrefs();
 sizeWallpaper();
 requestAnimationFrame(flow);
+/* ===== ホームのスクロールバー ===== */
+const homebar = document.querySelector(".homebar");
+const root = document.documentElement;
+
+function updateHomebar() {
+  const view = root.clientHeight;
+  const max = root.scrollHeight - view;
+  homebar.hidden = max <= 1; // スクロールできないときは出さない
+  if (homebar.hidden) return;
+  const size = Math.max(view * view / root.scrollHeight, 48);
+  homebar.style.height = `${size}px`;
+  homebar.style.translate = `0 ${clamp(scrollY / max) * (view - size)}px`;
+}
+
+let grab = null; // つまんだときの位置
+homebar.addEventListener("pointerdown", (e) => {
+  grab = { y: e.clientY, scroll: scrollY };
+  homebar.setPointerCapture(e.pointerId);
+  e.preventDefault();
+});
+homebar.addEventListener("pointermove", (e) => {
+  if (!grab) return;
+  const view = root.clientHeight;
+  const ratio = (root.scrollHeight - view) / (view - homebar.offsetHeight);
+  scrollTo(0, grab.scroll + (e.clientY - grab.y) * ratio);
+});
+for (const type of ["pointerup", "pointercancel"]) homebar.addEventListener(type, () => { grab = null; });
+
+addEventListener("scroll", updateHomebar, { passive: true });
+addEventListener("resize", updateHomebar);
+new ResizeObserver(updateHomebar).observe(document.body);
+updateHomebar();
