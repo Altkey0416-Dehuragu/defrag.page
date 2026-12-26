@@ -309,6 +309,7 @@ function createPanel(app) {
   const panel = { el, s, ...tileSize(app), dragging: false };
   enableSwipe(panel);
   document.body.append(el);
+  window.initTool?.(app.dataset.id, el.querySelector(".body")); // tools.js
   render(panel, false);
   return panel;
 }
@@ -374,7 +375,7 @@ function enableSwipe(panel) {
 
   el.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse" || !e.isPrimary || !el.classList.contains("open")) return;
-    if (e.target.closest("input, .slider, .demo")) return;
+    if (e.target.closest("input, textarea, .slider, .demo, .keys, .player")) return;
     start = prev = { x: e.clientX, y: e.clientY, time: e.timeStamp };
     velocity = { x: 0, y: 0 };
   });
@@ -434,6 +435,7 @@ document.querySelectorAll(".app").forEach((app) => {
 addEventListener("keydown", (e) => {
   // Esc か Q で戻る(Ctrlなどと一緒のときは除く。codeなら日本語入力中も反応する)
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === "KeyQ" && e.target.closest("input, textarea")) return; // 文字入力中の q は打てるように
   if (e.key === "Escape" || e.code === "KeyQ") goBack();
 });
 addEventListener("resize", () => {
@@ -713,3 +715,49 @@ document.addEventListener("click", (e) => {
     { duration: 700, easing: "ease-in-out" });
   showToast(text);
 });
+
+/* ===== 起動アニメーション:文字が出て、中央からタイルが広がる ===== */
+const BOOT_HOLD = 1400;   // 文字を見せる時間(ミリ秒)
+const BOOT_SPREAD = 900;  // タイルが広がる時間(ミリ秒)
+
+function playBoot() {
+  const boot = document.querySelector(".boot");
+  if (!boot) return;
+  if (reduceMotion.matches) return boot.remove(); // 動きを減らす設定なら出さない
+
+  const [name, sub] = boot.children;
+  name.animate({ opacity: [0, 1], scale: [0.94, 1] }, { duration: 700, delay: 150, easing: "ease-out", fill: "forwards" });
+  sub.animate({ opacity: [0, 0.6] }, { duration: 700, delay: 300, fill: "forwards" });
+
+  let started = false;
+  const spread = () => {
+    if (started) return;
+    started = true;
+    const ease = "cubic-bezier(0.2, 0.85, 0.15, 1)";
+    const cx = document.documentElement.clientWidth / 2;
+    const cy = innerHeight / 2;
+
+    // 中央に近いタイルから順に、元の位置へ飛び出す
+    // (透明度はタイルにかけない。磨りガラスが一瞬消えてしまうため)
+    const tiles = [...apps.querySelectorAll(".app"), gear].map((app) => {
+      const r = app.getBoundingClientRect();
+      const x = cx - (r.left + r.width / 2);
+      const y = cy - (r.top + r.height / 2);
+      return { app, x, y, d: Math.hypot(x, y) };
+    }).sort((a, b) => a.d - b.d);
+    const moves = tiles.map(({ app, x, y }, i) => app.animate(
+      { translate: [`${x}px ${y}px`, "0px 0px"], scale: [0.2, 1] },
+      { duration: BOOT_SPREAD, delay: i * 50, easing: ease, fill: "backwards" }));
+
+    apps.querySelector(".start").animate({ opacity: [0, 1], translate: ["0 24px", "0 0"] },
+      { duration: BOOT_SPREAD, delay: 150, easing: ease, fill: "backwards" });
+    name.animate({ opacity: 0, scale: 1.15 }, { duration: 300, fill: "forwards" });
+    boot.animate({ opacity: [1, 0] }, { duration: 500, delay: 100, easing: "ease-in-out", fill: "forwards" });
+
+    Promise.allSettled(moves.map((m) => m.finished)).then(() => boot.remove());
+  };
+
+  setTimeout(spread, BOOT_HOLD);
+  boot.addEventListener("click", spread); // タップで飛ばせる
+}
+playBoot();

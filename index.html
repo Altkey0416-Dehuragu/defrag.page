@@ -11,6 +11,12 @@
   <link rel="apple-touch-icon" href="image.png">
 </head>
 <body>
+  <!-- 起動画面(文字はここで変えられる) -->
+  <div class="boot" aria-hidden="true">
+    <p class="boot-name">Welcome</p>
+    <p class="boot-sub">Powered by デフラグ</p>
+  </div>
+
   <canvas class="wallpaper" aria-hidden="true"></canvas>
  
   <main class="apps">
@@ -30,6 +36,18 @@
     <button class="app wide" data-id="info" style="--color: #6b5bd2"><span class="face">
       <span class="icon"><i class="fa-solid fa-circle-info"></i></span>
       <span class="name">情報</span></span>
+    </button>
+    <button class="app" data-id="calc" style="--color: #d64550"><span class="face">
+      <span class="icon"><i class="fa-solid fa-calculator"></i></span>
+      <span class="name">計算機</span></span>
+    </button>
+    <button class="app" data-id="type" style="--color: #0b86a8"><span class="face">
+      <span class="icon"><i class="fa-solid fa-keyboard"></i></span>
+      <span class="name">テキスト</span></span>
+    </button>
+    <button class="app wide" data-id="music" style="--color: #c2408f"><span class="face">
+      <span class="icon"><i class="fa-solid fa-music"></i></span>
+      <span class="name">音楽・MIDI</span></span>
     </button>
   </main>
  
@@ -105,6 +123,64 @@
     </section>
   </template>
 
+  <template id="calc">
+    <section class="card" style="--i:1">
+      <output class="calc-screen"><span class="calc-text"></span><b class="calc-result"></b></output>
+    </section>
+    <div class="keys card" style="--i:2">
+      <button data-key="C">C</button>
+      <button data-key="(">(</button>
+      <button data-key=")">)</button>
+      <button data-key="back">⌫</button>
+      <button data-key="7">7</button>
+      <button data-key="8">8</button>
+      <button data-key="9">9</button>
+      <button data-key="/">÷</button>
+      <button data-key="4">4</button>
+      <button data-key="5">5</button>
+      <button data-key="6">6</button>
+      <button data-key="*">×</button>
+      <button data-key="1">1</button>
+      <button data-key="2">2</button>
+      <button data-key="3">3</button>
+      <button data-key="-">−</button>
+      <button data-key="0">0</button>
+      <button data-key=".">.</button>
+      <button data-key="%">%</button>
+      <button data-key="+">+</button>
+      <button data-key="=" class="equal">=</button>
+    </div>
+  </template>
+
+  <template id="type">
+    <p class="lead">打った文字が弾みます。</p>
+    <section class="card" style="--i:1">
+      <div class="pad">
+        <div class="type-view" aria-hidden="true"></div>
+        <textarea aria-label="テキスト" placeholder="ここに打ってみて" spellcheck="false"></textarea>
+      </div>
+      <small class="type-count"></small>
+      <div class="segment"><button data-copy>コピー</button><button data-clear>全部消す</button></div>
+    </section>
+  </template>
+
+  <template id="music">
+    <p class="lead">音楽かMIDIファイルを読み込むと、ビジュアライザーが動きます。</p>
+    <section class="card player" style="--i:1">
+      <canvas></canvas>
+      <b class="song"></b>
+      <small class="time"></small>
+      <small class="sound"></small>
+      <input type="range" data-seek min="0" max="1000" value="0" aria-label="再生位置">
+      <div class="controls">
+        <button data-toggle></button>
+        <label>ファイルを選ぶ<input type="file"></label>
+      </div>
+      <small>音量</small>
+      <input type="range" data-volume min="0" max="1" step="0.05" aria-label="音量">
+    </section>
+  </template>
+
   <template id="settings">
     <p class="lead">見た目と動きを変えられます。</p>
     <section class="card" style="--i:1"><b>テーマ</b>
@@ -123,8 +199,8 @@
     </section>
     <section class="card material" style="--i:3"><b>マテリアル</b>
       <div class="segment">
-        <button data-set="material" data-value="full">PC版</button>
-        <button data-set="material" data-value="lite">ライト版</button>
+        <button data-set="material" data-value="full">プレミアム</button>
+        <button data-set="material" data-value="lite">モダン</button>
       </div>
     </section>
     <label class="card item motion" style="--i:4">背景を動かす<input type="checkbox" role="switch" data-pref="motion"></label>
@@ -143,5 +219,6 @@
   </template>
 
   <script src="script.js"></script>
+  <script src="tools.js"></script>
 </body>
 </html>
