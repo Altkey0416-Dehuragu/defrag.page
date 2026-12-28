@@ -375,7 +375,7 @@ function enableSwipe(panel) {
 
   el.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse" || !e.isPrimary || !el.classList.contains("open")) return;
-    if (e.target.closest("input, textarea, .slider, .demo, .keys, .player")) return;
+    if (e.target.closest("input, textarea, .slider, .demo, .keys, .player, .piano")) return;
     start = prev = { x: e.clientX, y: e.clientY, time: e.timeStamp };
     velocity = { x: 0, y: 0 };
   });
@@ -435,7 +435,7 @@ document.querySelectorAll(".app").forEach((app) => {
 addEventListener("keydown", (e) => {
   // Esc か Q で戻る(Ctrlなどと一緒のときは除く。codeなら日本語入力中も反応する)
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.code === "KeyQ" && e.target.closest("input, textarea")) return; // 文字入力中の q は打てるように
+  if (e.code === "KeyQ" && (opened?.dataset.id === "piano" || e.target.closest("input, textarea"))) return; // 文字入力中とピアノでは q を使う
   if (e.key === "Escape" || e.code === "KeyQ") goBack();
 });
 addEventListener("resize", () => {

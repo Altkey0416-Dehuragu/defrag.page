@@ -481,6 +481,13 @@ function sampleVoice(region, note, when, length) {
   source.start(when, 0);
   source.stop(off + region.release);
   source.onended = () => { player.voices.delete(item); node.disconnect(); };
+
+  return (at) => { // 鍵を離す
+    release.gain.cancelScheduledValues(at);
+    release.gain.setValueAtTime(1, at);
+    release.gain.exponentialRampToValueAtTime(0.001, at + region.release);
+    source.stop(at + region.release);
+  };
 }
 
 // 1音を予約する。サウンドフォントが無いときは簡単な合成音(10chはドラム)
@@ -490,9 +497,9 @@ function voice(note, when, length) {
     const regions = (drum ? sound.font.drums : sound.font.piano).filter((r) =>
       note.pitch >= r.keys[0] && note.pitch <= r.keys[1]
       && note.velocity * 127 >= r.velocities[0] - 0.5 && note.velocity * 127 <= r.velocities[1] + 0.5);
-    for (const region of regions) sampleVoice(region, note, when, length);
+    const releases = regions.map((region) => sampleVoice(region, note, when, length));
     // ドラム音源が無いサウンドフォントなら、下の簡易ドラムを使う
-    if (!drum || regions.length) return;
+    if (!drum || regions.length) return (at) => releases.forEach((release) => release(at));
   }
   const { ctx, master } = player;
   const gain = ctx.createGain();
@@ -534,6 +541,14 @@ function voice(note, when, length) {
   player.voices.add(item);
   sources.forEach((s) => { s.start(when); s.stop(stopAt); });
   sources[0].onended = () => { player.voices.delete(item); gain.disconnect(); };
+
+  return (at) => { // 鍵を離す(ドラムは鳴りきり)
+    if (note.channel === 9) return;
+    const t = Math.max(at, when + 0.01);
+    gain.gain.cancelScheduledValues(t);
+    gain.gain.setTargetAtTime(0, t, 0.06);
+    sources.forEach((s) => s.stop(t + 0.4));
+  };
 }
 
 const position = () => {
@@ -747,6 +762,113 @@ function setupMusic(root) {
   requestAnimationFrame(frame);
 }
 
+/* ---------- キーボードピアノ(日本語キーボード前提) ---------- */
+// [キーの位置(e.code), 画面に出す文字, 音の番号(60が真ん中のド)]
+const PIANO_ROWS = [
+  [ // 上の段:Q の列と、その上の数字の列
+    ["KeyQ", "Q", 60], ["Digit2", "2", 61], ["KeyW", "W", 62], ["Digit3", "3", 63], ["KeyE", "E", 64],
+    ["KeyR", "R", 65], ["Digit5", "5", 66], ["KeyT", "T", 67], ["Digit6", "6", 68], ["KeyY", "Y", 69],
+    ["Digit7", "7", 70], ["KeyU", "U", 71], ["KeyI", "I", 72], ["Digit9", "9", 73], ["KeyO", "O", 74],
+    ["Digit0", "0", 75], ["KeyP", "P", 76], ["BracketLeft", "@", 77], ["Equal", "^", 78],
+    ["BracketRight", "[", 79], ["IntlYen", "¥", 80],
+  ],
+  [ // 下の段:Z の列と A の列(上の段より1オクターブ低い)
+    ["KeyZ", "Z", 48], ["KeyS", "S", 49], ["KeyX", "X", 50], ["KeyD", "D", 51], ["KeyC", "C", 52],
+    ["KeyV", "V", 53], ["KeyG", "G", 54], ["KeyB", "B", 55], ["KeyH", "H", 56], ["KeyN", "N", 57],
+    ["KeyJ", "J", 58], ["KeyM", "M", 59], ["Comma", ",", 60], ["KeyL", "L", 61], ["Period", ".", 62],
+    ["Semicolon", ";", 63], ["Slash", "/", 64], ["IntlRo", "_", 65], ["Backslash", "]", 66],
+  ],
+];
+const PIANO_NOTES = new Map(PIANO_ROWS.flat().map(([code, , pitch]) => [code, pitch]));
+const sounding = new Map(); // 押している指・キー → 鳴っている音
+
+function noteOn(id, code) {
+  if (sounding.has(id)) noteOff(id);
+  const ctx = audioContext();
+  const note = { pitch: PIANO_NOTES.get(code), velocity: 0.8, channel: 0 };
+  sounding.set(id, { code, release: voice(note, ctx.currentTime, 600) });
+  document.querySelectorAll(`.keyboard [data-code="${code}"]`).forEach((key) => key.classList.add("down"));
+}
+
+function noteOff(id) {
+  const held = sounding.get(id);
+  if (!held) return;
+  sounding.delete(id);
+  held.release(player.ctx.currentTime);
+  if ([...sounding.values()].some((other) => other.code === held.code)) return;
+  document.querySelectorAll(`.keyboard [data-code="${held.code}"]`).forEach((key) => key.classList.remove("down"));
+}
+
+const allNotesOff = () => [...sounding.keys()].forEach(noteOff);
+
+addEventListener("keydown", (e) => {
+  if (opened?.dataset.id !== "piano" || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!PIANO_NOTES.has(e.code)) return;
+  e.preventDefault();
+  if (!e.repeat) noteOn(e.code, e.code);
+});
+addEventListener("keyup", (e) => noteOff(e.code));
+addEventListener("blur", allNotesOff);
+addEventListener("popstate", allNotesOff);
+
+function setupPiano(root) {
+  const keyboard = root.querySelector(".keyboard");
+  for (const row of PIANO_ROWS) {
+    const manual = document.createElement("div");
+    manual.className = "manual";
+    const whites = row.filter(([, , pitch]) => !BLACK_KEYS.includes(pitch % 12)).length;
+    manual.style.setProperty("--whites", whites);
+    let index = 0; // ここまでに置いた白鍵の数
+    for (const [code, label, pitch] of row) {
+      const key = document.createElement("div");
+      key.dataset.code = code;
+      key.textContent = label;
+      if (BLACK_KEYS.includes(pitch % 12)) {
+        key.className = "black";
+        key.style.left = `${(index / whites) * 100}%`;
+      } else index++;
+      manual.append(key);
+    }
+    keyboard.append(manual);
+  }
+
+  // 画面でも弾ける(複数の指と、なぞって弾くのに対応)
+  const under = (e) => document.elementFromPoint(e.clientX, e.clientY)?.closest(".keyboard [data-code]");
+  keyboard.addEventListener("pointerdown", (e) => {
+    const key = under(e);
+    if (!key) return;
+    e.preventDefault();
+    keyboard.setPointerCapture(e.pointerId);
+    noteOn(e.pointerId, key.dataset.code);
+  });
+  keyboard.addEventListener("pointermove", (e) => {
+    if (!keyboard.hasPointerCapture(e.pointerId)) return;
+    const code = under(e)?.dataset.code;
+    if (!code) noteOff(e.pointerId);
+    else if (sounding.get(e.pointerId)?.code !== code) noteOn(e.pointerId, code);
+  });
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    keyboard.addEventListener(type, (e) => noteOff(e.pointerId));
+  }
+
+  // 音源の状態。自動で読めなかったときだけ、選ぶボタンを出す
+  const status = root.querySelector(".sound");
+  const pick = root.querySelector(".sf-pick");
+  pick.querySelector("input").addEventListener("change", (e) => {
+    const [file] = e.target.files;
+    if (file) { audioContext(); loadSoundFont(file); }
+    e.target.value = "";
+  });
+  if (sound.state === "idle" || sound.state === "failed") loadSoundFont();
+  const watch = () => {
+    if (!root.isConnected) return;
+    status.textContent = sound.status;
+    pick.hidden = sound.state !== "failed";
+    requestAnimationFrame(watch);
+  };
+  requestAnimationFrame(watch);
+}
+
 /* ---------- パネルが作られたときの準備(script.js から呼ぶ) ---------- */
 function initTool(id, root) {
   if (id === "calc") {
@@ -758,4 +880,5 @@ function initTool(id, root) {
   }
   if (id === "type") setupTyping(root);
   if (id === "music") setupMusic(root);
+  if (id === "piano") setupPiano(root);
 }

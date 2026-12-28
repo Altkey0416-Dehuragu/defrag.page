@@ -46,8 +46,12 @@
       <span class="name">テキスト</span></span>
     </button>
     <button class="app wide" data-id="music" style="--color: #c2408f"><span class="face">
-      <span class="icon"><i class="fa-solid fa-music"></i></span>
+      <span class="icon"><i class="fa-solid fa-headphones"></i></span>
       <span class="name">音楽・MIDI</span></span>
+    </button>
+    <button class="app wide" data-id="piano" style="--color: #4a4fb5"><span class="face">
+      <span class="icon"><i class="fa-solid fa-music"></i></span>
+      <span class="name">ピアノ</span></span>
     </button>
   </main>
  
@@ -178,6 +182,15 @@
       </div>
       <small>音量</small>
       <input type="range" data-volume min="0" max="1" step="0.05" aria-label="音量">
+    </section>
+  </template>
+
+  <template id="piano">
+    <p class="lead">キーボードか、画面の鍵盤で弾けます。</p>
+    <section class="card piano" style="--i:1">
+      <div class="keyboard"></div>
+      <small class="sound"></small>
+      <label class="sf-pick" hidden>piano.sf2を選ぶ<input type="file"></label>
     </section>
   </template>
 

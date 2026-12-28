@@ -525,3 +525,15 @@ img.avatar { cursor: pointer; touch-action: manipulation; user-select: none; -we
 .controls label { flex: 1; position: relative; }
 .controls input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .controls label:focus-within { outline: 2px solid var(--text); }
+
+/* ===== キーボードピアノ ===== */
+.body .piano { padding: 10px 6px; }
+.keyboard { padding-right: 3.5%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.manual { position: relative; display: flex; height: 150px; margin-bottom: 10px; }
+.manual div { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.manual div:not(.black) { flex: 1; background: #fff; color: #555; border: 1px solid #999; }
+.manual .black { position: absolute; top: 0; z-index: 1; width: calc(100% / var(--whites) * 0.66); height: 60%; translate: -50% 0; background: #1d2029; color: #fff; }
+.manual div.down { background: var(--color); color: #fff; }
+.sf-pick { display: block; position: relative; margin-top: 8px; padding: 10px; text-align: center; background: var(--color); color: #fff; cursor: pointer; }
+.sf-pick[hidden] { display: none; }
+.sf-pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
